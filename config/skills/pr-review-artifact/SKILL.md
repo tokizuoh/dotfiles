@@ -55,6 +55,20 @@ PR の解説を Claude Artifact 1枚にまとめる。
 作り方は Artifact ツールの説明と、そこで指示される skill・quickstart の手順に従う。
 既定の非公開のまま公開し、共有設定は変更しない。
 
+### 見た目（固定）
+
+色と字体は毎回同じにする。Artifact ごとに変わると、読むたびに色の意味を覚え直すことになる。
+
+- 色と字体は、このスキルのフォルダの `deck.css` に書いてあるものだけを使う。値を変えない。色を足さない。
+  - 理解用スライド: `deck.css` をそのまま `project/deck.css` として送る。スライドはその中のクラス（`.code` `.card` `.step` `.statement` など）で組む。
+  - 背景は全スライド同じ白にする。暗い背景（`.statement`）は表紙だけに使い、説明のスライドの背景を交互に変えない。
+  - 全スライドの右下にページ番号を置く: `<section>` の最後の子に `<p class="pageno">n / N</p>`（N は全枚数）。
+  - 判断用ページ: `deck.css` の `:root` の変数をそのまま `<style>` に写して使う。
+- 色の値は GitHub の PR 画面と同じ（`@primer/primitives` の light テーマ）。色が付くのは diff の追加（緑）と削除（赤）だけで、ほかは灰色と黒にする。
+- 字体は本文・見出しが Noto Sans JP、コードが JetBrains Mono。スライドの `project/deck.json` の `faces` は次のとおりにする:
+  `{"noto-sans-jp":{"family":"Noto Sans JP","href":"https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap"},"jetbrains-mono":{"family":"JetBrains Mono","href":"https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"}}`
+- Slides の型の説明は、デッキごとに色を選ぶように書いている。このスキルではそれに従わず、上の固定の見た目を使う。
+
 ### 3A. 判断用ページ
 
 Web ページで作る。上から次の順に並べる。
@@ -142,3 +156,4 @@ PR へのコメント投稿は行わない。投稿したいと言われた場�
 - 更新のたびに新しい Artifact を作り、URL を変える。
 - 読者が知らない識別子・略語を説明なしで出す。初出で1行の補足を付ける。
 - 理解用スライドに diff を全文載せる。
+- `deck.css` に無い色・字体を使う。

@@ -1,0 +1,54 @@
+/* PR 解説の Artifact で毎回同じ見た目にするための固定の CSS。値を変えない・色を足さない。
+   色は GitHub の PR 画面と同じ値（@primer/primitives 11.10.1 の light テーマ）。
+   色が付くのは diff の追加（緑）と削除（赤）だけで、ほかは灰色と黒にする。 */
+:root{
+  --bg:#ffffff;        /* bgColor-default */
+  --bg2:#f6f8fa;       /* bgColor-muted */
+  --ink:#1f2328;       /* fgColor-default */
+  --body:#59636e;      /* fgColor-muted */
+  --line:#d1d9e0;      /* borderColor-default */
+  --emph:#25292e;      /* bgColor-emphasis */
+  --addbg:#dafbe1;     /* bgColor-success-muted（diff の追加行の背景） */
+  --add:#1a7f37;       /* fgColor-success */
+  --delbg:#ffebe9;     /* bgColor-danger-muted（diff の削除行の背景） */
+  --del:#d1242f;       /* fgColor-danger */
+}
+section{padding:128px 128px 160px;background:var(--bg);color:var(--ink);font-family:'Noto Sans JP',Arial,sans-serif;display:flex;flex-direction:column;gap:32px}
+section.statement{background:var(--emph);color:#ffffff;justify-content:center}
+h1{font-size:80px;line-height:1.2;margin:0;font-weight:700}
+h2{font-size:56px;line-height:1.25;margin:0;font-weight:700;color:var(--ink)}
+h3{font-size:36px;line-height:1.3;margin:0;font-weight:700;color:var(--ink)}
+p{font-size:32px;line-height:1.6;margin:0;color:var(--body)}
+li{font-size:32px;line-height:1.6;color:var(--body)}
+ul{margin:0;padding-left:36px}
+.eyebrow{font-size:28px;font-weight:700;color:var(--body);letter-spacing:.04em}
+.statement h1{color:#ffffff}
+.statement .eyebrow,.statement p{color:#d1d9e0}
+.lead{font-size:36px;color:var(--ink)}
+.mono{font-family:'JetBrains Mono','Courier New',monospace}
+.row{display:flex;gap:32px}
+.card{flex:1;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:32px;display:flex;flex-direction:column;gap:12px}
+.card .num{font-size:52px;font-weight:700;color:var(--ink);line-height:1.1}
+.code{background:var(--bg2);border:2px solid var(--line);border-radius:10px;padding:20px 0;display:flex;flex-direction:column}
+.code p{font-family:'JetBrains Mono','Courier New',monospace;font-size:28px;line-height:1.5;padding:0 24px;color:var(--ink)}
+.code p.add{background:var(--addbg);color:var(--ink)}
+.code p.del{background:var(--delbg);color:var(--ink)}
+.code p.hunk{color:var(--body)}
+.fname{font-family:'JetBrains Mono','Courier New',monospace;font-size:28px;color:var(--body)}
+.note{font-size:28px;color:var(--body)}
+.flow{display:flex;align-items:stretch;gap:16px}
+.step{flex:1;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.step.hot{border:3px solid var(--ink)}
+.step .tag{font-size:28px;font-weight:700;color:var(--body)}
+.step p{font-size:28px;line-height:1.5}
+.arrow{font-size:44px;color:var(--body);align-self:center}
+table{border-collapse:collapse;width:100%}
+th{font-size:28px;text-align:left;padding:14px 18px;background:var(--emph);color:#ffffff}
+td{font-size:28px;line-height:1.5;padding:14px 18px;border-bottom:2px solid var(--line);color:var(--ink);vertical-align:top;background:var(--bg)}
+.lab{font-size:28px;font-weight:700;color:var(--ink)}
+.verdict{font-size:64px;font-weight:700;color:var(--ink)}
+.q{display:flex;flex-direction:column;gap:8px}
+.q p.opt{padding-left:24px}
+/* ページ番号。全スライドの右下に置く */
+.pageno{position:absolute;right:128px;bottom:64px;width:240px;text-align:right;font-family:'JetBrains Mono','Courier New',monospace;font-size:28px;color:var(--body)}
+.statement .pageno{color:#d1d9e0}
