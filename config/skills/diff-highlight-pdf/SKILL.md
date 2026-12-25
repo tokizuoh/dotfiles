@@ -14,6 +14,11 @@ Markdown を直したあと、「どこが変わったか」を仕上がりの P
 
 前提: `md-to-pdf`（無ければ `npm i -g md-to-pdf`）、`git`、`swift`（検証で PDF を読む。無いと検証が未実施になる）。
 
+対象にするのは、ユーザーが自分で書いた Markdown か、中身を確かめた Markdown に限る。
+md-to-pdf は Markdown の front matter を設定として読むので、PDF にするだけで、そこに書かれたプログラムが
+動く（`launch_options` の `executablePath`）。他人の PR ブランチや知らないリポジトリの Markdown を頼まれたら、
+実行する前に front matter と設定ファイルを読み、実行してよいかをユーザーに確かめる。
+
 ## 手順
 
 ### 1. 対象・基準・設定を決める
@@ -30,8 +35,12 @@ Markdown を直したあと、「どこが変わったか」を仕上がりの P
   - `--base` を付けるときは `git status --short` も見る。未コミットの変更が残っていると、それにも色が付く。
 - **PDF の設定**: リポジトリが普段 PDF を作るコマンドに合わせる。設定が違うと、色付き PDF の見た目や
   改ページが本物とずれて、見比べる意味がなくなる。
-  - `md-to-pdf.config.json`（または `.js`）は、対象と同じフォルダかリポジトリのルートにあれば自動で使う。
+  - `md-to-pdf.config.json` は、対象と同じフォルダかリポジトリのルートにあれば自動で使う。
     別の場所や別の名前なら `--config` で渡す。
+  - `md-to-pdf.config.js` は自動では使わず、見つかるとエラーで止まる。md-to-pdf が JavaScript として
+    実行するので、置いてあるだけのコードを黙って動かさないため。中身を読んで確かめてから `--config` で渡す。
+  - `md-to-pdf` は PATH から探す。リポジトリの `node_modules/.bin/md-to-pdf` は自動では使わず、
+    PATH に無いとエラーで止まる。使うなら `--md-to-pdf` で渡す。
   - それ以外のオプション（`--stylesheet` など）を普段使っているなら、`--` の後ろにそのまま並べる。
 - **比べる PDF**: 同じ文書の PDF がリポジトリにあれば（`README.pdf` など）、`--compare` に渡す。
   その PDF が今の Markdown から作り直されているかが分かる。
@@ -48,6 +57,7 @@ python3 <このスキルのフォルダ>/scripts/diff_pdf.py README.md --compare
 | `--out PDF` | 出力先（既定: `<リポジトリのルート>/.tokizuoh/YYYYMMDD-<名前>-差分ハイライト.pdf`） |
 | `--color '#rrggbb'` | 色（既定: `#ffe066`） |
 | `--config FILE` | md-to-pdf の設定ファイル |
+| `--md-to-pdf PATH` | md-to-pdf の実行ファイル（既定: PATH から探す） |
 | `--compare PDF` | 中身が同じか確かめたい既存の PDF |
 | `--work DIR` | 作業フォルダ。セッションに一時置き場があればそこを渡す（既定: 一時フォルダを作る） |
 | `-- ...` | md-to-pdf にそのまま渡す引数 |

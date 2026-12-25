@@ -7,6 +7,10 @@ cd $BASEDIR
 
 for f in .??*; do
     [ "$f" = ".git" ] && continue
+    # .claude はこのリポジトリ用の設定で、$HOME に置くものではない。リンクすると、~/.claude が無い
+    # マシンでは ~/.claude がリポジトリを指し、Claude Code の履歴や設定がリポジトリの中に書かれる。
+    # ~/.claude に置くものは、下で1つずつリンクしている。
+    [ "$f" = ".claude" ] && continue
     ln -sfnv ${PWD}/${f} $HOME/${f}
 done
 
@@ -19,7 +23,7 @@ else
     if [ ! -e /opt/homebrew-x86_64 ]; then
         sudo mkdir /opt/homebrew-x86_64
         sudo chown `whoami`:staff /opt/homebrew-x86_64
-        curl -L https://github.com/Homebrew/brew/tarball/master | tar xz --strip 1 -C /opt/homebrew-x86_6
+        curl -L https://github.com/Homebrew/brew/tarball/master | tar xz --strip 1 -C /opt/homebrew-x86_64
     fi
 fi
 brew bundle
@@ -61,13 +65,6 @@ if [ ! -d "$git_config_path" ]; then
   touch ${git_config_path}/ignore
 fi
 ln -sfnv ${PWD}/.gitignore_global ${git_config_path}/ignore
-
-# WezTerm
-wezterm_config_path=${HOME}/.config/wezterm
-if [ ! -d "$wezterm_config_path" ]; then
-  mkdir -p "$wezterm_config_path"
-fi
-ln -sfnv ${PWD}/wezterm/wezterm.lua ${wezterm_config_path}/wezterm.lua
 
 # AI agent instructions
 agents_md=${PWD}/AGENTS.md

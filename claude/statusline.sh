@@ -6,6 +6,8 @@ input=$(cat)
 model=$(echo "$input" | jq -r '.model.display_name // "Claude"')
 used=$(echo "$input" | jq -r '.context_window.used_percentage // "0"')
 duration_ms=$(echo "$input" | jq -r '.cost.total_api_duration_ms // "0"')
+# 下で bc の式にそのまま埋め込むので、数値でない値を式として解釈させない
+[[ "$duration_ms" =~ ^[0-9]+(\.[0-9]+)?$ ]] || duration_ms=0
 
 # レイテンシを秒に変換（小数点1桁）
 latency=$(echo "scale=1; $duration_ms / 1000" | bc)
