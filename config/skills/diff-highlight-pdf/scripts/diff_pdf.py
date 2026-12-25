@@ -3,7 +3,7 @@
 
 使い方:
   python3 diff_pdf.py <Markdown> [--base REV] [--out PDF] [--color '#rrggbb']
-                      [--config FILE] [--compare PDF] [--work DIR]
+                      [--config FILE] [--md-to-pdf PATH] [--compare PDF] [--work DIR]
                       [-- md-to-pdf にそのまま渡す引数...]
 
 終了コード:
@@ -298,6 +298,29 @@ def fail(message, code=1):
     sys.exit(code)
 
 
+def find_config(dirs):
+    """対象に近いフォルダから順に md-to-pdf の設定を探し、(使う設定, 使わなかった .js の設定) を返す。"""
+    # .js の設定は md-to-pdf が require して実行する。リポジトリに置いてあるだけのコードを黙って
+    # 動かさないよう、自動で使うのは .json だけにする。近くに .js があるのに遠くの .json で代用すると
+    # 本物と違う設定の PDF になるので、.js を見つけた所で探すのをやめて呼び出し側に知らせる。
+    for d in dirs:
+        for name in ("md-to-pdf.config.json", "md-to-pdf.config.js"):
+            path = os.path.join(d, name)
+            if os.path.isfile(path):
+                return (path, None) if name.endswith(".json") else (None, path)
+    return None, None
+
+
+def find_exe(root):
+    """PATH から md-to-pdf を探し、(実行ファイル, 使わなかったリポジトリ内の実行ファイル) を返す。"""
+    exe = shutil.which("md-to-pdf")
+    if exe:
+        return exe, None
+    # node_modules にあるのは、そのリポジトリが用意した実行ファイル。.js の設定と同じ理由で自動では使わない。
+    local = os.path.join(root, "node_modules", ".bin", "md-to-pdf")
+    return None, local if os.path.exists(local) else None
+
+
 def render(md_text, exe, opts, cwd):
     # md-to-pdf は標準入力が閉じるまで待つので、端末なしで開いたままにすると返ってこない。
     # 本文を標準入力で渡せば PDF は標準出力に出るので、作業ツリーに一時ファイルを置かずに済む。
@@ -406,7 +429,8 @@ def main():
     parser.add_argument("--base", default="HEAD", help="比べる基準のコミット（既定: HEAD）")
     parser.add_argument("--out", help="出力する PDF（既定: <リポジトリ>/.tokizuoh/YYYYMMDD-<名前>-差分ハイライト.pdf）")
     parser.add_argument("--color", default=DEFAULT_COLOR, help=f"色（既定: {DEFAULT_COLOR}）")
-    parser.add_argument("--config", help="md-to-pdf の設定ファイル（既定: md-to-pdf.config.json か .js を探す）")
+    parser.add_argument("--config", help="md-to-pdf の設定ファイル（既定: md-to-pdf.config.json を探す。.js は渡したときだけ使う）")
+    parser.add_argument("--md-to-pdf", dest="exe", help="md-to-pdf の実行ファイル（既定: PATH から探す）")
     parser.add_argument("--compare", help="中身が同じか確かめたい既存の PDF（例: README.pdf）")
     parser.add_argument("--work", help="作業フォルダ（既定: 一時フォルダを作る）")
     args = parser.parse_args(argv)
@@ -444,21 +468,30 @@ def main():
         print("色を付ける所がない（消した変更だけ）ので、PDF は作っていない")
         sys.exit(2)
 
-    exe = shutil.which("md-to-pdf")
-    if not exe:
-        local = os.path.join(root, "node_modules", ".bin", "md-to-pdf")
-        exe = local if os.path.exists(local) else None
-    if not exe:
-        fail("md-to-pdf が見つからない（npm i -g md-to-pdf で入る）")
+    if args.exe:
+        exe = os.path.abspath(args.exe)
+        if not os.path.isfile(exe):
+            fail(f"md-to-pdf の実行ファイルがない: {args.exe}")
+    else:
+        exe, unused_exe = find_exe(root)
+        if unused_exe:
+            fail(
+                f"md-to-pdf が PATH にない。リポジトリの {os.path.relpath(unused_exe, root)} は自動では使わない。\n"
+                "使うなら --md-to-pdf で渡す"
+            )
+        if not exe:
+            fail("md-to-pdf が見つからない（npm i -g md-to-pdf で入る）")
 
     config = os.path.abspath(args.config) if args.config else None
     if config and not os.path.isfile(config):
         fail(f"設定ファイルがない: {args.config}")
     if not config:
-        for d in dict.fromkeys([src_dir, root]):
-            for name in ("md-to-pdf.config.json", "md-to-pdf.config.js"):
-                if os.path.isfile(os.path.join(d, name)):
-                    config = config or os.path.join(d, name)
+        config, unused_js = find_config(dict.fromkeys([src_dir, root]))
+        if unused_js:
+            fail(
+                f"{unused_js} は自動では使わない（md-to-pdf が JavaScript として実行するため）。\n"
+                "中身を確かめたうえで使うなら --config で渡す"
+            )
     opts = (["--config-file", config] if config else []) + extra
     print(f"md-to-pdf の設定: {config or 'なし'}" + (f" / 追加の引数: {' '.join(extra)}" if extra else ""))
 

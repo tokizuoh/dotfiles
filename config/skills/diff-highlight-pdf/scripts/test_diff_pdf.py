@@ -1,7 +1,9 @@
-"""色の付け方の仕様。実行: python3 test_diff_pdf.py"""
+"""色の付け方と、md-to-pdf の設定・実行ファイルの探し方の仕様。実行: python3 test_diff_pdf.py"""
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # スキルのフォルダは dotfiles の管理下なので、__pycache__ を作らせない
@@ -156,6 +158,86 @@ class 変更なし(unittest.TestCase):
         text, report = run(doc, doc)
         self.assertEqual(text, doc)
         self.assertEqual((report["added"], report["changed"]), (0, 0))
+
+
+class 設定ファイルの探し方(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        self.near = os.path.join(self.root, "docs")
+        os.makedirs(self.near)
+
+    def put(self, folder, name):
+        path = os.path.join(folder, name)
+        open(path, "w").close()
+        return path
+
+    def find(self):
+        return diff_pdf.find_config([self.near, self.root])
+
+    def test_jsonは自動で使う(self):
+        config = self.put(self.root, "md-to-pdf.config.json")
+        self.assertEqual(self.find(), (config, None))
+
+    def test_対象に近いフォルダの設定を優先する(self):
+        self.put(self.root, "md-to-pdf.config.json")
+        config = self.put(self.near, "md-to-pdf.config.json")
+        self.assertEqual(self.find(), (config, None))
+
+    def test_jsは実行されるので使わずに見つけたことだけ返す(self):
+        js = self.put(self.root, "md-to-pdf.config.js")
+        self.assertEqual(self.find(), (None, js))
+
+    def test_同じフォルダに両方あればjsonを使う(self):
+        self.put(self.root, "md-to-pdf.config.js")
+        config = self.put(self.root, "md-to-pdf.config.json")
+        self.assertEqual(self.find(), (config, None))
+
+    def test_近くにjsがあれば遠くのjsonで代用しない(self):
+        js = self.put(self.near, "md-to-pdf.config.js")
+        self.put(self.root, "md-to-pdf.config.json")
+        self.assertEqual(self.find(), (None, js))
+
+    def test_どちらもなければ設定なし(self):
+        self.assertEqual(self.find(), (None, None))
+
+
+class 実行ファイルの探し方(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = os.path.join(tmp.name, "repo")
+        self.bin = os.path.join(tmp.name, "bin")
+        os.makedirs(self.root)
+        os.makedirs(self.bin)
+        path = mock.patch.dict(os.environ, {"PATH": self.bin})
+        path.start()
+        self.addCleanup(path.stop)
+
+    def put_exe(self, folder):
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "md-to-pdf")
+        with open(path, "w") as f:
+            f.write("#!/bin/sh\n")
+        os.chmod(path, 0o755)
+        return path
+
+    def test_PATHにあるものを使う(self):
+        exe = self.put_exe(self.bin)
+        self.assertEqual(diff_pdf.find_exe(self.root), (exe, None))
+
+    def test_PATHにあればリポジトリのnode_modulesは見ない(self):
+        exe = self.put_exe(self.bin)
+        self.put_exe(os.path.join(self.root, "node_modules", ".bin"))
+        self.assertEqual(diff_pdf.find_exe(self.root), (exe, None))
+
+    def test_リポジトリのnode_modulesにしかなければ使わずに見つけたことだけ返す(self):
+        local = self.put_exe(os.path.join(self.root, "node_modules", ".bin"))
+        self.assertEqual(diff_pdf.find_exe(self.root), (None, local))
+
+    def test_どこにもなければなし(self):
+        self.assertEqual(diff_pdf.find_exe(self.root), (None, None))
 
 
 if __name__ == "__main__":
